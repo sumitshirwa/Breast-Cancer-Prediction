@@ -17,7 +17,25 @@ from sklearn.metrics import confusion_matrix
 # API CONFIGURATION
 # =====================================
 
-API_URL = "http://127.0.0.1:8000"
+# =====================================
+# API CONFIGURATION
+# =====================================
+
+import os
+
+API_URL = os.getenv(
+    "API_URL",
+    "http://127.0.0.1:8000"
+)
+
+try:
+    API_URL = st.secrets.get("API_URL", API_URL)
+except Exception:
+    pass
+
+API_URL = API_URL.rstrip("/")
+
+print("Connected API URL:", API_URL)
 
 
 def get_prediction_from_api(features):
