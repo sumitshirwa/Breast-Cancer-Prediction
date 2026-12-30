@@ -1,4 +1,4 @@
-
+import requests
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -11,6 +11,36 @@ import seaborn as sns
 from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import confusion_matrix
+
+
+# =====================================
+# API CONFIGURATION
+# =====================================
+
+API_URL = "http://127.0.0.1:8000"
+
+
+def get_prediction_from_api(features):
+
+    try:
+        response = requests.post(
+            f"{API_URL}/predict",
+            json={"features": features},
+            timeout=15
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+
+    except requests.exceptions.ConnectionError:
+        return {"error": "Cannot connect to FastAPI backend."}
+
+    except requests.exceptions.Timeout:
+        return {"error": "API request timed out."}
+
+    except requests.exceptions.RequestException:
+        return {"error": "Prediction request failed."}
 
 
 # =========================================
@@ -327,16 +357,16 @@ elif page == "Explainable AI":
     plt.close("all")
 
 
-# =========================================
-# PAGE 5: PREDICTION EXPLORER
-# =========================================
-
 elif page == "Prediction Explorer":
 
     st.header("Prediction Explorer")
 
     st.write(
-        "Explore predictions on held-out dataset samples."
+        "Generate predictions through our FastAPI backend."
+    )
+
+    st.info(
+        "Select a sample from the held-out dataset."
     )
 
     sample_index = st.slider(
@@ -346,71 +376,58 @@ elif page == "Prediction Explorer":
         value=0
     )
 
-    sample = X_test.iloc[[sample_index]]
+    sample = X_test.iloc[sample_index]
 
-    actual = int(y_test.iloc[sample_index])
+    if st.button("Generate Prediction", type="primary"):
 
-    prediction = int(model.predict(sample)[0])
+        features = {
+            name: float(sample[name])
+            for name in X.columns
+        }
 
-    probabilities = model.predict_proba(sample)[0]
+        with st.spinner("Connecting to ML backend..."):
 
-    labels = {
-        0: "Malignant",
-        1: "Benign"
-    }
+            result = get_prediction_from_api(features)
 
-    col1, col2 = st.columns(2)
+        if "error" in result:
 
-    with col1:
-        st.metric(
-            "Predicted Class",
-            labels[prediction]
-        )
+            st.error(result["error"])
 
-    with col2:
-        st.metric(
-            "Actual Class",
-            labels[actual]
-        )
+        else:
 
-    st.write("### Model probabilities")
+            prediction = result["prediction"]
+            probabilities = result["probabilities"]
 
-    col1, col2 = st.columns(2)
+            st.success("Prediction received successfully!")
 
-    col1.metric(
-        "Malignant probability",
-        f"{probabilities[0]:.4%}"
-    )
+            if prediction == "Malignant":
+                st.error("Prediction: Malignant")
+            else:
+                st.success("Prediction: Benign")
 
-    col2.metric(
-        "Benign probability",
-        f"{probabilities[1]:.4%}"
-    )
+            col1, col2 = st.columns(2)
 
-    st.write("### Individual SHAP Explanation")
+            col1.metric(
+                "Malignant Probability",
+                f"{probabilities['malignant']:.2%}"
+            )
 
-    shap.plots.waterfall(
-        shap_values[sample_index],
-        max_display=15,
-        show=False
-    )
+            col2.metric(
+                "Benign Probability",
+                f"{probabilities['benign']:.2%}"
+            )
 
-    st.pyplot(plt.gcf())
-    plt.close("all")
+            st.subheader("Input Measurements")
 
-    st.write("### Sample Measurements")
+            st.dataframe(
+                sample.to_frame("Value"),
+                use_container_width=True
+            )
 
-    st.dataframe(
-        sample.T.rename(
-            columns={sample.index[0]: "Value"}
-        ),
-        use_container_width=True
-    )
-
-    st.caption(
-        "Predictions are educational demonstrations, "
-        "not medical advice or clinical diagnoses."
-    )
+            st.caption(
+                "Educational demonstration only. "
+                "Not a medical diagnosis."
+            )
 
 
 # =========================================

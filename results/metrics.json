@@ -1,0 +1,21 @@
+{
+    "best_model": "Logistic Regression",
+    "metrics": [
+        {
+            "Model": "Logistic Regression",
+            "Accuracy": 0.956140350877193,
+            "Malignant Precision": 0.9111111111111111,
+            "Malignant Recall": 0.9761904761904762,
+            "Malignant F1": 0.9425287356321839,
+            "Malignant ROC-AUC": 0.9953703703703705
+        },
+        {
+            "Model": "Random Forest",
+            "Accuracy": 0.9473684210526315,
+            "Malignant Precision": 0.9090909090909091,
+            "Malignant Recall": 0.9523809523809523,
+            "Malignant F1": 0.9302325581395349,
+            "Malignant ROC-AUC": 0.994378306878307
+        }
+    ]
+}
