@@ -38,13 +38,14 @@ API_URL = API_URL.rstrip("/")
 print("Connected API URL:", API_URL)
 
 
+
 def get_prediction_from_api(features):
 
     try:
         response = requests.post(
             f"{API_URL}/predict",
             json={"features": features},
-            timeout=15
+            timeout=120
         )
 
         response.raise_for_status()
@@ -52,13 +53,19 @@ def get_prediction_from_api(features):
         return response.json()
 
     except requests.exceptions.ConnectionError:
-        return {"error": "Cannot connect to FastAPI backend."}
+        return {
+            "error": "Cannot connect to FastAPI backend."
+        }
 
     except requests.exceptions.Timeout:
-        return {"error": "API request timed out."}
+        return {
+            "error": "API request timed out. Please retry."
+        }
 
-    except requests.exceptions.RequestException:
-        return {"error": "Prediction request failed."}
+    except requests.exceptions.RequestException as e:
+        return {
+            "error": f"API request failed: {e}"
+        }
 
 
 # =========================================
